@@ -130,6 +130,16 @@ app.MapPatch("/channels/{channelId:guid}/members/{userId:guid}/role", async (
     return Results.Ok(member.ToDto());
 });
 
+// Echoes the trusted identity headers the API gateway forwards from the JWT
+// (X-UserId / X-Role). If called directly (bypassing the gateway) these headers
+// are whatever the caller supplied — which is exactly why a real deployment must
+// not expose the service directly.
+app.MapGet("/whoami", (HttpContext context) => Results.Ok(new
+{
+    userId = context.Request.Headers["X-UserId"].FirstOrDefault(),
+    role = context.Request.Headers["X-Role"].FirstOrDefault()
+}));
+
 app.Run();
 
 static ChannelRole ToDomainRole(ChannelRoleType roleType) => roleType switch

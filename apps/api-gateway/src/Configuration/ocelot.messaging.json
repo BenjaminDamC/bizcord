@@ -12,6 +12,25 @@
     },
 
     {
+      "Key": "messaging-whoami",
+      "UpstreamPathTemplate": "/messaging/whoami",
+      "UpstreamHttpMethod": ["Get"],
+      "DownstreamPathTemplate": "/whoami",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
       "Key": "messaging-channels-list",
       "UpstreamPathTemplate": "/messaging/channels",
       "UpstreamHttpMethod": ["Get"],
