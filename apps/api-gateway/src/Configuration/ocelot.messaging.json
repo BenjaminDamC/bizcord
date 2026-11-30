@@ -1,0 +1,169 @@
+{
+  "Routes": [
+    {
+      "Key": "messaging-health",
+      "UpstreamPathTemplate": "/messaging/health",
+      "UpstreamHttpMethod": ["Get"],
+      "DownstreamPathTemplate": "/health",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ]
+    },
+
+    {
+      "Key": "messaging-channels-list",
+      "UpstreamPathTemplate": "/messaging/channels",
+      "UpstreamHttpMethod": ["Get"],
+      "DownstreamPathTemplate": "/channels",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
+      "Key": "messaging-channels-create",
+      "UpstreamPathTemplate": "/messaging/channels",
+      "UpstreamHttpMethod": ["Post"],
+      "DownstreamPathTemplate": "/channels",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": ["channel.write"]
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
+      "Key": "messaging-channel-get",
+      "UpstreamPathTemplate": "/messaging/channels/{channelId}",
+      "UpstreamHttpMethod": ["Get"],
+      "DownstreamPathTemplate": "/channels/{channelId}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
+      "Key": "messaging-messages-list",
+      "UpstreamPathTemplate": "/messaging/channels/{channelId}/messages",
+      "UpstreamHttpMethod": ["Get"],
+      "DownstreamPathTemplate": "/channels/{channelId}/messages",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
+      "Key": "messaging-messages-create",
+      "UpstreamPathTemplate": "/messaging/channels/{channelId}/messages",
+      "UpstreamHttpMethod": ["Post"],
+      "DownstreamPathTemplate": "/channels/{channelId}/messages",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": ["channel.write"]
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
+      "Key": "messaging-members-list",
+      "UpstreamPathTemplate": "/messaging/channels/{channelId}/members",
+      "UpstreamHttpMethod": ["Get"],
+      "DownstreamPathTemplate": "/channels/{channelId}/members",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
+      "Key": "messaging-members-add",
+      "UpstreamPathTemplate": "/messaging/channels/{channelId}/members",
+      "UpstreamHttpMethod": ["Post"],
+      "DownstreamPathTemplate": "/channels/{channelId}/members",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": ["channel.write"]
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    },
+
+    {
+      "Key": "messaging-members-role",
+      "UpstreamPathTemplate": "/messaging/channels/{channelId}/members/{userId}/role",
+      "UpstreamHttpMethod": ["Patch"],
+      "DownstreamPathTemplate": "/channels/{channelId}/members/{userId}/role",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "host.docker.internal", "Port": 5099 }
+      ],
+      "AuthenticationOptions": {
+        "AuthenticationProviderKeys": ["Bearer"],
+        "AllowedScopes": []
+      },
+      "RouteClaimsRequirement": {
+        "role": "admin"
+      },
+      "AddHeadersToRequest": {
+        "X-UserId": "Claims[sub] > value",
+        "X-Role": "Claims[role] > value"
+      }
+    }
+  ]
+}
