@@ -32,6 +32,7 @@ port) because the gateway runs inside Docker.
 | Upstream (gateway) | Method | Downstream (Messaging) | Auth |
 |---|---|---|---|
 | `/messaging/health` | GET | `/health` | public |
+| `/messaging/whoami` | GET | `/whoami` | Bearer |
 | `/messaging/channels` | GET | `/channels` | Bearer |
 | `/messaging/channels` | POST | `/channels` | Bearer + scope `channel.write` |
 | `/messaging/channels/{channelId}` | GET | `/channels/{channelId}` | Bearer |
@@ -79,6 +80,11 @@ The starter removes any incoming `X-UserId` / `X-Role` header *before* applying
 this transformation (see `src/Program.cs`), so a client cannot spoof the identity
 by sending those headers itself — the values can only come from the validated
 token.
+
+To make this observable, the Messaging service exposes a `GET /whoami` endpoint
+that simply echoes the `X-UserId` / `X-Role` headers it received. Through the
+gateway it returns the token's claims; called directly (bypassing the gateway) it
+returns whatever the caller supplied.
 
 ## Running it
 
@@ -142,9 +148,27 @@ curl -i -X PATCH $GW/messaging/channels/<id>/members/<uid>/role \
   -H 'Content-Type: application/json' -d '{"roleType":"Moderator","changedBy":"admin-1"}'
 ```
 
-To confirm claim transformation, inspect the request the Messaging service
-received (log or debug) and verify `X-UserId` equals the token's `sub`, not
-anything the client supplied.
+To confirm claim transformation, use `/messaging/whoami`:
+
+```sh
+# a token whose sub is a GUID
+SUB=11111111-2222-3333-4444-555555555555
+TOK=$(curl -sS -X POST $GW/faucet -H 'Content-Type: application/json' \
+  -d "{\"claims\":{\"sub\":\"$SUB\",\"role\":\"moderator\"}}" | jq -r .value)
+
+# client tries to spoof identity — the gateway strips these and uses the token
+curl -sS $GW/messaging/whoami \
+  -H "Authorization: Bearer $TOK" \
+  -H "X-UserId: HACKED-BOBBY" -H "X-Role: superadmin"
+# -> {"userId":"11111111-2222-3333-4444-555555555555","role":"moderator"}
+
+# the same call straight to the service (bypassing the gateway) leaks the spoofed values
+curl -sS http://localhost:5099/whoami -H "X-UserId: HACKED-BOBBY"
+# -> {"userId":"HACKED-BOBBY", ...}
+```
+
+The first call proves the forwarded identity comes from the validated token, not
+the client; the second shows why the service must not be exposed directly.
 
 > **Note on direct calls.** Authentication only protects requests that pass
 > through the gateway. A direct call to the microservice (e.g. `:5099/channels`)
