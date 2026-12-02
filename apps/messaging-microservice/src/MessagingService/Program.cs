@@ -4,6 +4,10 @@ using MessagingService.Data;
 using MessagingService.Domain;
 using MessagingService.Messages;
 using MessagingService.Messaging;
+using MessagingService.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +30,44 @@ builder.Services.AddSingleton<IChannelRepository, InMemoryChannelRepository>();
 builder.Services.AddSingleton<IMessageRepository, InMemoryMessageRepository>();
 builder.Services.AddSingleton<IChannelMemberRepository, InMemoryChannelMemberRepository>();
 
+// East/west security: a symmetric signing key for internal JWT tokens. It is
+// read from Vault at startup and only falls back to configuration for local dev.
+var vaultAddress = builder.Configuration["Vault:Address"] ?? "http://localhost:8200";
+var vaultToken = Environment.GetEnvironmentVariable("VAULT_TOKEN") ?? builder.Configuration["Vault:Token"];
+var signingKey = builder.Configuration["Security:SigningKey"] ?? "east-west-local-dev-signing-key-change-before-real-deployment-2026";
+
+if (!string.IsNullOrWhiteSpace(vaultToken))
+{
+    try
+    {
+        signingKey = await VaultSecretReader.ReadSecretAsync(
+            vaultAddress, vaultToken, "secret/data/messaging", "SigningKey");
+        Console.WriteLine("Loaded east/west signing key from Vault.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Vault unavailable ({ex.Message}); using fallback signing key.");
+    }
+}
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
+            NameClaimType = "sub",
+            RoleClaimType = "role",
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -34,7 +76,16 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "messaging-service" }));
+
+// East/west: an internal endpoint only reachable by other microservices.
+// Requires a JWT whose "role" claim is "internal-service" (401 if missing or
+// invalid, 403 if the role is wrong).
+app.MapGet("/internal/ping", () => Results.Ok(new { status = "pong", service = "messaging-service" }))
+   .RequireAuthorization(policy => policy.RequireRole("internal-service"));
 
 // Subscribe to MessageCreated so we can see messages published by anyone
 // (including our own REST API) round-trip through the broker.

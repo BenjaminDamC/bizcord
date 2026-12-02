@@ -23,3 +23,19 @@ services:
     environment:
       # EasyNetQ connection string — the broker is reachable by service name.
       ConnectionStrings__RabbitMQ: "host=rabbitmq"
+
+  # W45 — HashiCorp Vault (secrets). Supply VAULT_TOKEN at runtime; it is never
+  # committed. The microservice reads its east/west signing key from here.
+  vault:
+    image: hashicorp/vault:1.21.0
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ./vault/config.hcl:/vault/config/config.hcl:ro
+      - vault-data:/vault/file
+    command: server
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+
+volumes:
+  vault-data:
