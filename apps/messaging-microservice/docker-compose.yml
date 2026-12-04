@@ -1,4 +1,4 @@
-# Bizcord messaging microservice + RabbitMQ.
+# Bizcord messaging microservice + RabbitMQ (+ Vault, + Fluentd sidecar).
 # Task 4 — Deployment: Dockerfile + docker-compose.
 services:
   rabbitmq:
@@ -20,9 +20,32 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+      fluentd:
+        condition: service_started
     environment:
       # EasyNetQ connection string — the broker is reachable by service name.
       ConnectionStrings__RabbitMQ: "host=rabbitmq"
+    # W47 Task 01 — the app writes logs to stdout as usual; this logging driver
+    # ships those records to the Fluentd sidecar instead of the local json-file.
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: localhost:24224
+        fluentd-async: "true"
+        tag: messaging-service
+
+  # W47 Task 01 — sidecar: receives the service's logs and forwards them (to its
+  # own stdout here, standing in for a central log system).
+  fluentd:
+    image: fluent/fluentd:latest
+    restart: unless-stopped
+    ports:
+      - "24224:24224"
+      - "24224:24224/udp"
+    volumes:
+      - ./fluentd/fluent.conf:/fluentd/etc/fluent.conf:ro
+    environment:
+      - FLUENTD_CONF=fluent.conf
 
   # W45 — HashiCorp Vault (secrets). Supply VAULT_TOKEN at runtime; it is never
   # committed. The microservice reads its east/west signing key from here.
