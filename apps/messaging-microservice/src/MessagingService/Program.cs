@@ -2,6 +2,7 @@ using EasyNetQ;
 using MessagingService.Contracts;
 using MessagingService.Data;
 using MessagingService.Domain;
+using MessagingService.GraphQL;
 using MessagingService.Messages;
 using MessagingService.Messaging;
 using System.Text.Json.Serialization;
@@ -26,6 +27,14 @@ builder.Services.AddSingleton<IChannelRepository, InMemoryChannelRepository>();
 builder.Services.AddSingleton<IMessageRepository, InMemoryMessageRepository>();
 builder.Services.AddSingleton<IChannelMemberRepository, InMemoryChannelMemberRepository>();
 
+// W47 Task 02 — GraphQL presentation layer (BFF-style) on top of the same
+// repositories. It exposes a UI-shaped query surface without touching the core
+// domain or REST contract.
+builder.Services
+    .AddGraphQLServer()
+    .AddQueryType<MessagingQuery>()
+    .AddMutationType<MessagingMutation>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -33,6 +42,9 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+// GraphQL endpoint at /graphql (+ Nitro UI at /graphql in the browser).
+app.MapGraphQL();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "messaging-service" }));
 
