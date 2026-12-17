@@ -26,5 +26,3 @@ The pipeline structure mirrors the real Messaging microservice pipeline in
 `apps/messaging-microservice/src/MessagingService/Messaging/MessageClient.cs`
 (retry → circuit breaker → timeout → fallback), with timings scaled down so a
 short run can exercise the breaker.
-
-Full write-up: the synopsis document (Obsidian vault, `Deliverables/`).
